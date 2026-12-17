@@ -1,0 +1,86 @@
+{
+  "app": "calendly",
+  "base_url": "https://api.calendly.com",
+  "auth": {
+    "methods": ["personal_access_token", "oauth2"],
+    "header": "Authorization",
+    "scheme": "Bearer",
+    "scopes": ["users:read", "organizations:read", "scheduled_events:read", "activity_log:read"],
+    "docs_url": "https://developer.calendly.com/api-docs/calendly-api/organizations/list-organization-memberships"
+  },
+  "rate_limit": {
+    "summary": "500 requests per user per minute on paid plans, 50 on the free plan. 429 on excess.",
+    "limit": 500,
+    "window_seconds": 60,
+    "headers": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
+    "retry_after_header": "Retry-After",
+    "docs_url": "https://developer.calendly.com/api-docs/overview/rate-limits"
+  },
+  "pagination": {
+    "style": "cursor",
+    "next_field": "pagination.next_page",
+    "size_param": "count",
+    "max_size": 100,
+    "docs_url": "https://developer.calendly.com/api-docs/overview/api/api-conventions"
+  },
+  "errors": {
+    "statuses": [400, 401, 403, 404, 429, 500],
+    "body_hint": "The fetched pages list the status codes but not the error body shape. Parse message or title if present."
+  },
+  "endpoints": [
+    {
+      "name": "get_current_user",
+      "method": "GET",
+      "path": "/users/me",
+      "purpose": "Find the current user and their organization URI",
+      "scope": "users:read",
+      "plan_required": null,
+      "query_params": [],
+      "items_path": null,
+      "docs_url": "https://developer.calendly.com/api-docs/calendly-api/users/get-current-user",
+      "confidence": "high",
+      "notes": "Response is {resource: {...}} with current_organization."
+    },
+    {
+      "name": "list_users",
+      "method": "GET",
+      "path": "/organization_memberships",
+      "purpose": "List every user in the organization with their role",
+      "scope": "organizations:read",
+      "plan_required": null,
+      "query_params": [
+        {"name": "organization", "required": false, "description": "Organization URI"},
+        {"name": "count", "required": false, "description": "1 to 100, default 20"},
+        {"name": "page_token", "required": false, "description": "Cursor"}
+      ],
+      "items_path": "collection",
+      "docs_url": "https://developer.calendly.com/api-docs/calendly-api/organizations/list-organization-memberships",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "name": "list_scheduled_events",
+      "method": "GET",
+      "path": "/scheduled_events",
+      "purpose": "Count meetings hosted per user (derived usage)",
+      "scope": "scheduled_events:read",
+      "plan_required": null,
+      "query_params": [
+        {"name": "organization", "required": false, "description": "Needs admin or owner"},
+        {"name": "status", "required": false, "description": "active or canceled"},
+        {"name": "min_start_time", "required": false, "description": "UTC date-time"},
+        {"name": "max_start_time", "required": false, "description": "UTC date-time"},
+        {"name": "sort", "required": false, "description": "start_time:asc or desc"}
+      ],
+      "items_path": "collection",
+      "docs_url": "https://developer.calendly.com/api-docs/calendly-api/scheduled-events/list-scheduled-events",
+      "confidence": "derived",
+      "notes": "Calendly has no usage endpoint. Meetings per host come from event_memberships."
+    }
+  ],
+  "usage_definition": "Derived. Meetings hosted per user in a window, counted from active scheduled events via event_memberships, plus the most recent meeting date. Calendly has no usage report endpoint.",
+  "open_questions": [
+    "The fetched pages do not show the error response body, so error parsing is generic.",
+    "The activity log (/activity_log_entries) needs an Enterprise plan. It is left out of this plan unless the customer asks for audit data."
+  ]
+}
